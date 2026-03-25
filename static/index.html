@@ -145,7 +145,63 @@
             color: var(--accent);
             font-weight: 500;
         }
+ /* Clear button */
+        .btn-clear {
+            margin-top: 10px;
+            display: none;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 11px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text);
+            transition: all 0.2s ease;
+        }
 
+        .btn-clear:hover {
+            background: rgba(248, 81, 73, 0.08);
+            border-color: var(--danger);
+            color: #fff;
+        }
+
+        /* File list */
+        #fileListWrap {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(88, 166, 255, 0.06);
+            border: 1px solid rgba(88, 166, 255, 0.18);
+            border-radius: 10px;
+        }
+
+        #fileListTitle {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent2);
+            margin-bottom: 8px;
+        }
+
+        #fileList {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        #fileList li {
+            font-size: 13px;
+            color: var(--text);
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            word-break: break-word;
+        }
+
+        #fileList li:last-child {
+            border-bottom: none;
+        }
         /* Frog + buttons row */
         .action-row {
             display: flex;
@@ -364,7 +420,12 @@
                 <input type="file" id="fileInput" accept=".docx" multiple>
             </label>
             <div id="fileBadge">Выбрано файлов: <span id="fileCount">0</span></div>
+ <button class="btn-clear" id="clearBtn" type="button">🗑 Очистить список</button>
 
+            <div id="fileListWrap">
+                <div id="fileListTitle">Выбранные файлы:</div>
+                <ul id="fileList"></ul>
+            </div>
             <!-- Frog + action buttons -->
             <div class="action-row">
                 <div class="frog-wrap">
@@ -398,6 +459,9 @@
         const dropzone = document.getElementById('dropzone');
         const fileBadge = document.getElementById('fileBadge');
         const fileCount = document.getElementById('fileCount');
+        const clearBtn = document.getElementById('clearBtn');
+        const fileListWrap = document.getElementById('fileListWrap');
+        const fileList = document.getElementById('fileList');
         const convertBtn = document.getElementById('convertBtn');
         const summarizeBtn = document.getElementById('summarizeBtn');
         const logEl = document.getElementById('log');
@@ -421,15 +485,57 @@
 
         function handleFiles(files) {
             if (files.length === 0) return;
+
             if (files.length > 20) {
                 log('⚠ Можно выбрать не более 20 файлов. Будут обработаны первые 20.', 'warn');
                 files = files.slice(0, 20);
             }
+
             selectedFiles = files;
+
             fileCount.textContent = selectedFiles.length;
             fileBadge.style.display = 'block';
+
+            renderFileList();
+            clearBtn.style.display = 'block';
+
             convertBtn.disabled = false;
             summarizeBtn.disabled = false;
+
+            clearLog();
+        }
+         function renderFileList() {
+            fileList.innerHTML = '';
+
+            if (selectedFiles.length === 0) {
+                fileListWrap.style.display = 'none';
+                return;
+            }
+
+            selectedFiles.forEach(file => {
+                const li = document.createElement('li');
+                li.textContent = file.name;
+                fileList.appendChild(li);
+            });
+
+            fileListWrap.style.display = 'block';
+        }
+
+        function clearSelectedFiles() {
+            selectedFiles = [];
+            fileInput.value = '';
+
+            fileCount.textContent = '0';
+            fileBadge.style.display = 'none';
+
+            fileList.innerHTML = '';
+            fileListWrap.style.display = 'none';
+
+            clearBtn.style.display = 'none';
+
+            convertBtn.disabled = true;
+            summarizeBtn.disabled = true;
+
             clearLog();
         }
 
@@ -523,6 +629,7 @@
         }
 
         // ── Button handlers ───────────────────────────────────────────────────────
+        clearBtn.addEventListener('click', clearSelectedFiles);
         convertBtn.addEventListener('click', () =>
             postFiles('/convert', 'converted_txts.zip', 'Конвертирование DOCX → TXT…')
         );
